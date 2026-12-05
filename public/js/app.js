@@ -37,6 +37,10 @@ function fmtMoney(n) {
   return '₹' + val.toFixed(2);
 }
 
+function formatCouponCode(code) {
+  return String(code || '').trim().toUpperCase();
+}
+
 function loadDashboardSummary() {
   get('/api/reports/dashboard', function (data) {
     if (!data || !data.summary) return;
@@ -178,7 +182,8 @@ function updateCartPreview() {
     listEl.innerHTML = 'No items selected yet. Adjust quantities in the catalog table.';
     document.getElementById('preview-subtotal').textContent = '₹0.00';
     document.getElementById('preview-discount').textContent = '-₹0.00';
-    document.getElementById('preview-tax').textContent = '₹0.00';
+    document.getElementById('preview-cgst').textContent = '₹0.00';
+    document.getElementById('preview-sgst').textContent = '₹0.00';
     document.getElementById('preview-total').textContent = '₹0.00';
     feedbackEl.textContent = '';
     return;
@@ -200,13 +205,15 @@ function updateCartPreview() {
     var t = res.totals;
     document.getElementById('preview-subtotal').textContent = fmtMoney(t.subtotal);
     document.getElementById('preview-discount').textContent = '-' + fmtMoney(t.discount);
-    document.getElementById('preview-tax').textContent = fmtMoney(t.tax);
+    document.getElementById('preview-cgst').textContent = fmtMoney(t.cgst);
+    document.getElementById('preview-sgst').textContent = fmtMoney(t.sgst);
     document.getElementById('preview-total').textContent = fmtMoney(t.total);
 
-    if (couponCode && res.couponStatus) {
+    if (formatCouponCode(couponCode) && res.couponStatus) {
       if (res.couponStatus.valid) {
         feedbackEl.className = 'field-hint ok';
-        feedbackEl.textContent = 'Promo applied: saved ' + fmtMoney(t.discount);
+        feedbackEl.textContent = 'Promo applied: ' + formatCouponCode(res.couponStatus.code || couponCode) +
+          ' saved ' + fmtMoney(t.discount);
       } else {
         feedbackEl.className = 'field-hint err';
         feedbackEl.textContent = res.couponStatus.error;
@@ -281,7 +288,7 @@ function loadOrders() {
         '<td><strong>' + (o.customer || 'Walk-in') + '</strong></td>' +
         '<td style="max-width:260px;font-size:12px;color:#475569">' + itemSummary + '</td>' +
         '<td><span class="sku-code">' + (o.paymentMode || 'cash').toUpperCase() + '</span></td>' +
-        '<td>' + (o.coupon ? '<span class="gst-badge">' + o.coupon + '</span>' : '<span style="color:#94a3b8">-</span>') + '</td>' +
+        '<td>' + (formatCouponCode(o.coupon) ? '<span class="gst-badge">' + formatCouponCode(o.coupon) + '</span>' : '<span style="color:#94a3b8">-</span>') + '</td>' +
         '<td class="r">' + fmtMoney(o.subtotal) + '</td>' +
         '<td class="r" style="color:#15803d">' + (o.discount ? '-' + fmtMoney(o.discount) : '₹0.00') + '</td>' +
         '<td class="r">' + fmtMoney(o.tax) + '</td>' +
@@ -410,7 +417,7 @@ function loadGstReconciliation() {
         '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
         '<td>' + r.date + '</td>' +
         '<td>' + r.customer + '</td>' +
-        '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
+        '<td>' + (formatCouponCode(r.coupon) ? '<span class="gst-badge">' + formatCouponCode(r.coupon) + '</span>' : '-') + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerSubtotal) + '</td>' +
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerTax) + '</td>' +
